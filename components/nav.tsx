@@ -1,6 +1,7 @@
 "use client";
 
 import { useState, useEffect } from "react";
+import Link from "next/link";
 import { Menu, X } from "lucide-react";
 
 const links = [
@@ -32,12 +33,12 @@ export default function Nav() {
       }`}
     >
       <div className="site-container h-16 flex items-center justify-between gap-4">
-        <a href="/" className="font-mono text-sm tracking-tight whitespace-nowrap">
+        <Link href="/" className="font-mono text-sm tracking-tight whitespace-nowrap">
           <span className="text-accent">&lt;thomas</span>
           <span className="text-muted">.</span>
           <span>crowe</span>
           <span className="text-muted"> /&gt;</span>
-        </a>
+        </Link>
         <nav className="hidden lg:flex items-center gap-8 text-sm text-muted2">
           {links.map((l) => (
             <a key={l.href} href={l.href} className="hover:text-text transition-colors">

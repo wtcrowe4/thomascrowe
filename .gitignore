@@ -11,3 +11,7 @@ next-env.d.ts
 CLAUDEDESIGN.MD
 .claude/
 *.tsbuildinfo
+
+# IDE / local tooling
+.idea/
+.memsearch/

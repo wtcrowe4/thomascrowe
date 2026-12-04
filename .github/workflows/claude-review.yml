@@ -1,0 +1,32 @@
+# Claude code review via the shared devenv workflow.
+#   - PR opened/updated     -> automatic review following CLAUDE.md
+#   - "@claude" in a comment -> interactive reply
+# Needs: Claude GitHub App installed on this repo + secret CLAUDE_CODE_OAUTH_TOKEN.
+# Not a required check -- advisory only.
+name: claude-review
+
+on:
+  pull_request:
+    types: [opened, synchronize, ready_for_review, reopened]
+  issue_comment:
+    types: [created]
+  pull_request_review_comment:
+    types: [created]
+  pull_request_review:
+    types: [submitted]
+
+permissions: {}
+
+jobs:
+  claude:
+    uses: wtcrowe4/devenv/.github/workflows/claude-review.yml@b2ff221dbe9be08ee78767f9d377e10dc4921c6e # feat/reusable-ci
+    # Ceiling for the called jobs: the @claude job can push commits and comment;
+    # the automatic review job narrows itself to read + PR comments.
+    permissions:
+      contents: write
+      pull-requests: write
+      issues: write
+      id-token: write
+      actions: read
+    secrets:
+      CLAUDE_CODE_OAUTH_TOKEN: ${{ secrets.CLAUDE_CODE_OAUTH_TOKEN }}

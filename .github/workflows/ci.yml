@@ -1,0 +1,22 @@
+# Lint, typecheck and build via the shared devenv workflow.
+# Pinned to a full commit SHA: a tag or branch could be moved to run different code.
+name: ci
+
+on:
+  pull_request:
+  push:
+    branches: [main]
+
+# One run per branch/PR. A new push to a PR cancels the stale run; runs on main always finish.
+concurrency:
+  group: ${{ github.workflow }}-${{ github.event.pull_request.number || github.ref }}
+  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
+
+# Default to no token permissions; the job grants only what it needs.
+permissions: {}
+
+jobs:
+  ci:
+    uses: wtcrowe4/devenv/.github/workflows/node-ci.yml@b2ff221dbe9be08ee78767f9d377e10dc4921c6e # feat/reusable-ci
+    permissions:
+      contents: read
