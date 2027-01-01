@@ -8,7 +8,7 @@
 // - Small screens / prefers-reduced-motion: poster + "Load 3D" tap.
 // - No WebGL: poster only.
 
-import { useCallback, useEffect, useRef, useState } from "react";
+import { useCallback, useEffect, useRef, useState, useSyncExternalStore } from "react";
 import dynamic from "next/dynamic";
 
 const Sawgrass17Embed = dynamic(() => import("./Sawgrass17Embed"), { ssr: false });
@@ -17,30 +17,39 @@ const POSTER = "/sawgrass17/poster.jpg";
 
 type Gate = "pending" | "auto" | "tap" | "nowebgl";
 
+let webglCache: boolean | null = null;
 function hasWebGL(): boolean {
+  if (webglCache !== null) return webglCache;
   try {
     const c = document.createElement("canvas");
-    return !!(c.getContext("webgl2") || c.getContext("webgl"));
+    webglCache = !!(c.getContext("webgl2") || c.getContext("webgl"));
   } catch {
-    return false;
+    webglCache = false;
   }
+  return webglCache;
+}
+
+// Browser capabilities, read via useSyncExternalStore instead of setState in a
+// mount effect: the server snapshot ("pending" / false) is used for SSR and
+// hydration, then React re-renders with the client value -- same two-pass
+// result as before, without a cascading render from inside an effect.
+// Read once per mount; nothing to subscribe to.
+const noSubscribe = () => () => {};
+const prefersReducedMotion = () =>
+  window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+function readGate(): Gate {
+  if (!hasWebGL()) return "nowebgl";
+  const small = window.matchMedia("(max-width: 767px)").matches;
+  return prefersReducedMotion() || small ? "tap" : "auto";
 }
 
 export function SawgrassStage() {
   const hostRef = useRef<HTMLDivElement>(null);
-  const [gate, setGate] = useState<Gate>("pending");
-  const [reduced, setReduced] = useState(false);
+  const gate = useSyncExternalStore<Gate>(noSubscribe, readGate, () => "pending");
+  const reduced = useSyncExternalStore(noSubscribe, prefersReducedMotion, () => false);
   const [mount, setMount] = useState(false);
   const [ready, setReady] = useState(false);
   const onReady = useCallback(() => setReady(true), []);
-
-  useEffect(() => {
-    const reduce = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
-    const small = window.matchMedia("(max-width: 767px)").matches;
-    setReduced(reduce);
-    if (!hasWebGL()) setGate("nowebgl");
-    else setGate(reduce || small ? "tap" : "auto");
-  }, []);
 
   useEffect(() => {
     if (gate !== "auto" || mount) return;

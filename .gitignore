@@ -12,3 +12,7 @@ CLAUDEDESIGN.MD
 .claude/
 *.tsbuildinfo
 .playwright-mcp/
+
+# IDE / local tooling
+.idea/
+.memsearch/
