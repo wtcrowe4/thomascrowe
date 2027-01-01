@@ -1,3 +1,5 @@
+import Link from "next/link";
+
 type ProjectLink = { label: string; href: string };
 
 type Project = {
@@ -96,16 +98,17 @@ function Card({ p, wide }: { p: Project; wide?: boolean }) {
         <div className="flex flex-wrap gap-5 pt-2 font-mono text-[11px] uppercase tracking-wider">
           {p.links.map((l) => {
             const external = l.href.startsWith("http");
-            return (
-              <a
-                key={l.label}
-                href={l.href}
-                target={external ? "_blank" : undefined}
-                rel={external ? "noreferrer" : undefined}
-                className="text-accent hover:opacity-80 transition-opacity"
-              >
-                {l.label} {external ? "↗" : "→"}
+            const cls = "text-accent hover:opacity-80 transition-opacity";
+            // Internal pages go through next/link: client-side navigation + prefetch
+            // instead of a full reload of the (heavy) home page.
+            return external ? (
+              <a key={l.label} href={l.href} target="_blank" rel="noopener noreferrer" className={cls}>
+                {l.label} ↗
               </a>
+            ) : (
+              <Link key={l.label} href={l.href} className={cls}>
+                {l.label} →
+              </Link>
             );
           })}
         </div>
