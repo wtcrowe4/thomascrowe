@@ -39,6 +39,11 @@ export default function Sawgrass17Embed({ intro = true, onReady }: Sawgrass17Emb
   const onHover = useCallback((s: Shot | null) => setHovered(s), []);
   const [replay, setReplay] = useState<Shot | null>(null);
   const [grabbed, setGrabbed] = useState(false);
+  // Client-only component (loaded with ssr: false), so matchMedia is safe here.
+  // Reduced-motion visitors get a still camera; they can still orbit and replay.
+  const [reduceMotion] = useState(
+    () => window.matchMedia("(prefers-reduced-motion: reduce)").matches,
+  );
   const onSelect = useCallback((s: Shot) => setReplay(s), []);
   const onReplayDone = useCallback(() => setReplay(null), []);
   const shots = REAL_SHOTS_2025.filter((s) => s.pin === pin);
@@ -105,7 +110,7 @@ export default function Sawgrass17Embed({ intro = true, onReady }: Sawgrass17Emb
         onSelectShot={onSelect}
         replayShot={replay}
         onReplayDone={onReplayDone}
-        autoRotate={!grabbed && !replay}
+        autoRotate={!grabbed && !replay && !reduceMotion}
       />
 
       <div className="pointer-events-none absolute bottom-3 left-3 z-10 border sm:top-3 sm:bottom-auto border-white/10 bg-black/60 px-2 py-1 font-mono text-[9px] uppercase tracking-widest text-white/60 backdrop-blur-sm">
