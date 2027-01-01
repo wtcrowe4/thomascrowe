@@ -44,9 +44,16 @@ export default function Sawgrass17Embed({ intro = true, onReady }: Sawgrass17Emb
   const [reduceMotion] = useState(
     () => window.matchMedia("(prefers-reduced-motion: reduce)").matches,
   );
-  const onSelect = useCallback((s: Shot) => setReplay(s), []);
+  // Picked = a shot chosen while reduced motion is on: its card is shown instead of
+  // the chase-cam replay, which flies the camera for several seconds.
+  const [picked, setPicked] = useState<Shot | null>(null);
+  const onSelect = useCallback(
+    (s: Shot) => (reduceMotion ? setPicked(s) : setReplay(s)),
+    [reduceMotion],
+  );
   const onReplayDone = useCallback(() => setReplay(null), []);
   const shots = useMemo(() => REAL_SHOTS_2025.filter((s) => s.pin === pin), [pin]);
+  const card = hovered ?? picked;
   const autoRotate = !grabbed && !replay && !reduceMotion;
 
   // Hover state lives here, so every dot hovered re-renders this component. Memoizing
@@ -135,10 +142,11 @@ export default function Sawgrass17Embed({ intro = true, onReady }: Sawgrass17Emb
       <label className="sr-only" htmlFor="sawgrass17-shot-select">Replay a tee shot</label>
       <select
         id="sawgrass17-shot-select"
-        value={replay?.id ?? ""}
+        value={(replay ?? picked)?.id ?? ""}
         onChange={(e) => {
           const shot = shots.find((s) => s.id === e.target.value);
-          setReplay(shot ?? null);
+          if (shot) onSelect(shot);
+          else { setReplay(null); setPicked(null); }
         }}
         className="sr-only focus:not-sr-only focus:absolute focus:bottom-12 focus:left-3 focus:z-20 focus:max-w-[calc(100%-1.5rem)] focus:border focus:border-accent focus:bg-black/85 focus:px-2 focus:py-1 focus:font-mono focus:text-[11px] focus:text-white"
       >
@@ -150,7 +158,11 @@ export default function Sawgrass17Embed({ intro = true, onReady }: Sawgrass17Emb
         ))}
       </select>
       <p className="sr-only" aria-live="polite">
-        {replay ? `Replaying ${replay.player}: ${replay.carryYds} yards, ${replay.outcome}.` : ""}
+        {replay
+          ? `Replaying ${replay.player}: ${replay.carryYds} yards, ${replay.outcome}.`
+          : picked
+            ? `${picked.player}: ${picked.carryYds} yards, ${picked.outcome}.`
+            : ""}
       </p>
 
       <div className="pointer-events-none absolute bottom-3 left-3 z-10 border sm:top-3 sm:bottom-auto border-white/10 bg-black/60 px-2 py-1 font-mono text-[9px] uppercase tracking-widest text-white/60 backdrop-blur-sm">
@@ -162,7 +174,7 @@ export default function Sawgrass17Embed({ intro = true, onReady }: Sawgrass17Emb
           <button
             key={p}
             type="button"
-            onClick={() => { setPin(p); setReplay(null); }}
+            onClick={() => { setPin(p); setReplay(null); setPicked(null); }}
             aria-pressed={pin === p}
             className={`inline-flex items-center gap-1 border px-1.5 py-0.5 font-mono text-[9px] uppercase tracking-wider sm:gap-1.5 sm:px-2.5 sm:py-1 sm:text-[10px] sm:tracking-widest backdrop-blur-sm transition-colors ${
               pin === p
@@ -186,16 +198,16 @@ export default function Sawgrass17Embed({ intro = true, onReady }: Sawgrass17Emb
       </div>
 
       <div className="pointer-events-none absolute bottom-3 right-3 z-10 font-mono text-[9px] uppercase tracking-widest text-white/50">
-        {hovered ? (
-          <div className="border bg-black/70 px-3 py-2 text-left normal-case tracking-normal" style={{ borderColor: `${OUTCOME_COLOR[hovered.outcome]}66` }}>
-            <div className="font-semibold uppercase tracking-widest" style={{ color: OUTCOME_COLOR[hovered.outcome] }}>
-              {hovered.outcome}
+        {card ? (
+          <div className="border bg-black/70 px-3 py-2 text-left normal-case tracking-normal" style={{ borderColor: `${OUTCOME_COLOR[card.outcome]}66` }}>
+            <div className="font-semibold uppercase tracking-widest" style={{ color: OUTCOME_COLOR[card.outcome] }}>
+              {card.outcome}
             </div>
             <div className="mt-0.5 text-[11px] text-white/75">
-              {hovered.player} &middot; {hovered.carryYds} yds{hovered.club ? ` · ${hovered.club}` : ""}
+              {card.player} &middot; {card.carryYds} yds{card.club ? ` · ${card.club}` : ""}
             </div>
             <div className="mt-1 font-mono text-[9px] uppercase tracking-widest text-white/45">
-              Click a landing dot to replay
+              {reduceMotion ? "Click a landing dot for details" : "Click a landing dot to replay"}
             </div>
           </div>
         ) : (
