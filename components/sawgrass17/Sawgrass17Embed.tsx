@@ -9,7 +9,7 @@
 // children, so the loop is driven from outside through R3F's root registry
 // (_roots, keyed by canvas element). Off-screen => frameloop "never".
 
-import { useCallback, useEffect, useMemo, useRef, useState } from "react";
+import { useCallback, useEffect, useMemo, useRef, useState, useSyncExternalStore } from "react";
 import { _roots, addAfterEffect } from "@react-three/fiber";
 import { Sawgrass17 } from "./Sawgrass17";
 import { PIN_COLORS } from "./parts/Pin";
@@ -32,6 +32,15 @@ export interface Sawgrass17EmbedProps {
   onReady?: () => void;
 }
 
+// Live prefers-reduced-motion: re-renders if the visitor changes the OS setting mid-visit.
+const REDUCE_MOTION = "(prefers-reduced-motion: reduce)";
+function subscribeReduceMotion(onChange: () => void) {
+  const mql = window.matchMedia(REDUCE_MOTION);
+  mql.addEventListener("change", onChange);
+  return () => mql.removeEventListener("change", onChange);
+}
+const readReduceMotion = () => window.matchMedia(REDUCE_MOTION).matches;
+
 export default function Sawgrass17Embed({ intro = true, onReady }: Sawgrass17EmbedProps) {
   const hostRef = useRef<HTMLDivElement>(null);
   const [pin, setPin] = useState<PinPosition>("sunday");
@@ -39,11 +48,8 @@ export default function Sawgrass17Embed({ intro = true, onReady }: Sawgrass17Emb
   const onHover = useCallback((s: Shot | null) => setHovered(s), []);
   const [replay, setReplay] = useState<Shot | null>(null);
   const [grabbed, setGrabbed] = useState(false);
-  // Client-only component (loaded with ssr: false), so matchMedia is safe here.
-  // Reduced-motion visitors get a still camera; they can still orbit and replay.
-  const [reduceMotion] = useState(
-    () => window.matchMedia("(prefers-reduced-motion: reduce)").matches,
-  );
+  // Reduced-motion visitors get a still camera: no auto-rotate, no chase-cam replay.
+  const reduceMotion = useSyncExternalStore(subscribeReduceMotion, readReduceMotion, () => false);
   // Picked = a shot chosen while reduced motion is on: its card is shown instead of
   // the chase-cam replay, which flies the camera for several seconds.
   const [picked, setPicked] = useState<Shot | null>(null);
@@ -54,7 +60,9 @@ export default function Sawgrass17Embed({ intro = true, onReady }: Sawgrass17Emb
   const onReplayDone = useCallback(() => setReplay(null), []);
   const shots = useMemo(() => REAL_SHOTS_2025.filter((s) => s.pin === pin), [pin]);
   const card = hovered ?? picked;
-  const autoRotate = !grabbed && !replay && !reduceMotion;
+  // A replay in flight stops if reduced motion turns on (ReplayRig's unmount restores the camera).
+  const activeReplay = reduceMotion ? null : replay;
+  const autoRotate = !grabbed && !activeReplay && !reduceMotion;
 
   // Hover state lives here, so every dot hovered re-renders this component. Memoizing
   // the scene element lets React skip the whole <Canvas> subtree (one tracer per shot)
@@ -67,12 +75,12 @@ export default function Sawgrass17Embed({ intro = true, onReady }: Sawgrass17Emb
         onHoverShot={onHover}
         intro={intro}
         onSelectShot={onSelect}
-        replayShot={replay}
+        replayShot={activeReplay}
         onReplayDone={onReplayDone}
         autoRotate={autoRotate}
       />
     ),
-    [shots, pin, onHover, intro, onSelect, replay, onReplayDone, autoRotate],
+    [shots, pin, onHover, intro, onSelect, activeReplay, onReplayDone, autoRotate],
   );
 
   // Ready = the Scene subtree has committed (it sets scene.background), plus a
@@ -133,7 +141,11 @@ export default function Sawgrass17Embed({ intro = true, onReady }: Sawgrass17Emb
       role="group"
       aria-label={`3D model of TPC Sawgrass hole 17 with ${shots.length} THE PLAYERS 2025 tee shots, ${pin} pin. Drag to orbit. Use the shot list to replay a shot.`}
       className="absolute inset-0"
-      onPointerDown={() => setGrabbed(true)}
+      // Only a press on the canvas counts as grabbing the scene; pin buttons and the HUD
+      // sit in this same box and their events bubble up here too.
+      onPointerDown={(e) => {
+        if (e.target instanceof HTMLCanvasElement) setGrabbed(true);
+      }}
     >
       {scene}
 
@@ -142,7 +154,7 @@ export default function Sawgrass17Embed({ intro = true, onReady }: Sawgrass17Emb
       <label className="sr-only" htmlFor="sawgrass17-shot-select">Replay a tee shot</label>
       <select
         id="sawgrass17-shot-select"
-        value={(replay ?? picked)?.id ?? ""}
+        value={(activeReplay ?? picked)?.id ?? ""}
         onChange={(e) => {
           const shot = shots.find((s) => s.id === e.target.value);
           if (shot) onSelect(shot);
@@ -158,8 +170,8 @@ export default function Sawgrass17Embed({ intro = true, onReady }: Sawgrass17Emb
         ))}
       </select>
       <p className="sr-only" aria-live="polite">
-        {replay
-          ? `Replaying ${replay.player}: ${replay.carryYds} yards, ${replay.outcome}.`
+        {activeReplay
+          ? `Replaying ${activeReplay.player}: ${activeReplay.carryYds} yards, ${activeReplay.outcome}.`
           : picked
             ? `${picked.player}: ${picked.carryYds} yards, ${picked.outcome}.`
             : ""}
