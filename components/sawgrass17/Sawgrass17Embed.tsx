@@ -9,7 +9,7 @@
 // children, so the loop is driven from outside through R3F's root registry
 // (_roots, keyed by canvas element). Off-screen => frameloop "never".
 
-import { useCallback, useEffect, useRef, useState } from "react";
+import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { _roots, addAfterEffect } from "@react-three/fiber";
 import { Sawgrass17 } from "./Sawgrass17";
 import { PIN_COLORS } from "./parts/Pin";
@@ -46,7 +46,27 @@ export default function Sawgrass17Embed({ intro = true, onReady }: Sawgrass17Emb
   );
   const onSelect = useCallback((s: Shot) => setReplay(s), []);
   const onReplayDone = useCallback(() => setReplay(null), []);
-  const shots = REAL_SHOTS_2025.filter((s) => s.pin === pin);
+  const shots = useMemo(() => REAL_SHOTS_2025.filter((s) => s.pin === pin), [pin]);
+  const autoRotate = !grabbed && !replay && !reduceMotion;
+
+  // Hover state lives here, so every dot hovered re-renders this component. Memoizing
+  // the scene element lets React skip the whole <Canvas> subtree (one tracer per shot)
+  // unless something the scene actually uses has changed.
+  const scene = useMemo(
+    () => (
+      <Sawgrass17
+        shots={shots}
+        pin={pin}
+        onHoverShot={onHover}
+        intro={intro}
+        onSelectShot={onSelect}
+        replayShot={replay}
+        onReplayDone={onReplayDone}
+        autoRotate={autoRotate}
+      />
+    ),
+    [shots, pin, onHover, intro, onSelect, replay, onReplayDone, autoRotate],
+  );
 
   // Ready = the Scene subtree has committed (it sets scene.background), plus a
   // few frames so the first visible frame is not a half-uploaded one.
@@ -101,17 +121,37 @@ export default function Sawgrass17Embed({ intro = true, onReady }: Sawgrass17Emb
   }, []);
 
   return (
-    <div ref={hostRef} className="absolute inset-0" onPointerDown={() => setGrabbed(true)}>
-      <Sawgrass17
-        shots={shots}
-        pin={pin}
-        onHoverShot={onHover}
-        intro={intro}
-        onSelectShot={onSelect}
-        replayShot={replay}
-        onReplayDone={onReplayDone}
-        autoRotate={!grabbed && !replay && !reduceMotion}
-      />
+    <div
+      ref={hostRef}
+      role="group"
+      aria-label={`3D model of TPC Sawgrass hole 17 with ${shots.length} THE PLAYERS 2025 tee shots, ${pin} pin. Drag to orbit. Use the shot list to replay a shot.`}
+      className="absolute inset-0"
+      onPointerDown={() => setGrabbed(true)}
+    >
+      {scene}
+
+      {/* Keyboard / screen-reader path to the shots: the landing dots live on a
+          <canvas> and can't take focus. Hidden until focused, so the mouse view is unchanged. */}
+      <label className="sr-only" htmlFor="sawgrass17-shot-select">Replay a tee shot</label>
+      <select
+        id="sawgrass17-shot-select"
+        value={replay?.id ?? ""}
+        onChange={(e) => {
+          const shot = shots.find((s) => s.id === e.target.value);
+          setReplay(shot ?? null);
+        }}
+        className="sr-only focus:not-sr-only focus:absolute focus:bottom-12 focus:left-3 focus:z-20 focus:max-w-[calc(100%-1.5rem)] focus:border focus:border-accent focus:bg-black/85 focus:px-2 focus:py-1 focus:font-mono focus:text-[11px] focus:text-white"
+      >
+        <option value="">Replay a tee shot ({shots.length}, {pin} pin)</option>
+        {shots.map((s) => (
+          <option key={s.id} value={s.id}>
+            {s.player}, {s.carryYds} yds, {s.outcome}
+          </option>
+        ))}
+      </select>
+      <p className="sr-only" aria-live="polite">
+        {replay ? `Replaying ${replay.player}: ${replay.carryYds} yards, ${replay.outcome}.` : ""}
+      </p>
 
       <div className="pointer-events-none absolute bottom-3 left-3 z-10 border sm:top-3 sm:bottom-auto border-white/10 bg-black/60 px-2 py-1 font-mono text-[9px] uppercase tracking-widest text-white/60 backdrop-blur-sm">
         Shot data: pgatour.com · THE PLAYERS 2025
