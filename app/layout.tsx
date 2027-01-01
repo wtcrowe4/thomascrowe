@@ -5,7 +5,9 @@ import { MotionProvider } from "@/components/MotionProvider";
 
 const sans = Space_Grotesk({ subsets: ["latin"], variable: "--font-space-grotesk", display: "swap" });
 const mono = JetBrains_Mono({ subsets: ["latin"], variable: "--font-jetbrains-mono", display: "swap" });
-const serif = Fraunces({ subsets: ["latin"], axes: ["opsz"], variable: "--font-fraunces", display: "swap" });
+// Fraunces is only used through .serif-accent, which is italic. next/font downloads the
+// normal style unless told otherwise, so without this the browser fakes the slant.
+const serif = Fraunces({ subsets: ["latin"], style: "italic", axes: ["opsz"], variable: "--font-fraunces", display: "swap" });
 
 const description =
   "Senior software engineer in Greenville, SC. Production web platforms, business-system integrations, self-hosted AI and the infrastructure underneath.";
