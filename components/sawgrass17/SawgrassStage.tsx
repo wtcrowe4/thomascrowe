@@ -46,7 +46,6 @@ function readGate(): Gate {
 export function SawgrassStage() {
   const hostRef = useRef<HTMLDivElement>(null);
   const gate = useSyncExternalStore<Gate>(noSubscribe, readGate, () => "pending");
-  const reduced = useSyncExternalStore(noSubscribe, prefersReducedMotion, () => false);
   const [mount, setMount] = useState(false);
   const [ready, setReady] = useState(false);
   const onReady = useCallback(() => setReady(true), []);
@@ -70,7 +69,7 @@ export function SawgrassStage() {
 
   return (
     <div ref={hostRef} className="absolute inset-0 bg-[#0a0a0a]">
-      {mount && <Sawgrass17Embed intro={!reduced} onReady={onReady} />}
+      {mount && <Sawgrass17Embed intro={false} onReady={onReady} />}
 
       {/* Poster: shown until the scene has drawn, and as the fallback. */}
       <div

@@ -28,6 +28,6 @@ export default defineConfig([
     "components/sawgrass17/Sawgrass17.tsx",
     "components/sawgrass17/parts/**",
     "lib/golf/**",
-    "data/sawgrass17-sample-shots.ts",
+    "data/sawgrass17-real-shots-2025.ts",
   ]),
 ]);

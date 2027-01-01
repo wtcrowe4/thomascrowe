@@ -16,7 +16,7 @@ Personal portfolio. Public repo. Deployed on Netlify (`@netlify/plugin-nextjs`).
 
 ## Layout notes
 - `components/sawgrass17/Sawgrass17.tsx`, `components/sawgrass17/parts/`, `lib/golf/`,
-  `data/sawgrass17-sample-shots.ts` are **vendored** from the `sawgrass_17` repo by
+  `data/sawgrass17-real-shots-2025.ts` are **vendored** from the `sawgrass_17` repo by
   `scripts/sync-sawgrass.sh`. Don't hand-edit them; fixes go upstream. They're excluded from lint.
 - Portfolio-owned Sawgrass files: `SawgrassStage.tsx`, `Sawgrass17Embed.tsx`, `overrides/`,
   `components/GolfLab.tsx`. `overrides/` replaces upstream parts (e.g. no-op `GaussianSplat`,
