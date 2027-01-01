@@ -90,7 +90,7 @@ export function CaseStudyArticle({ study, next, basePath, backHref, backLabel }:
         </Block>
         {study.liveUrl && (
           <p className="mt-10">
-            <a href={study.liveUrl} target="_blank" rel="noreferrer" className="font-mono text-[11px] uppercase tracking-wider text-accent hover:opacity-80">
+            <a href={study.liveUrl} target="_blank" rel="noopener noreferrer" className="font-mono text-[11px] uppercase tracking-wider text-accent hover:opacity-80">
               {study.liveLabel ?? "Live storefront"} ↗
             </a>
           </p>
